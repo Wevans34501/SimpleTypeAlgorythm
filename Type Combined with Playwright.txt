@@ -1,0 +1,72 @@
+Playwright Test with Type Guard
+Typescript
+
+Copy code
+// api-type-guard.spec.ts
+import { test, expect } from '@playwright/test';
+
+// Define expected API response type
+type User = {
+  id: number;
+  name: string;
+  email: string;
+};
+
+// Type guard to check if an object is a User
+function isUser(obj: unknown): obj is User {
+  return (
+    typeof obj === 'object' &&
+    obj !== null &&
+    typeof (obj as User).id === 'number' &&
+    typeof (obj as User).name === 'string' &&
+    typeof (obj as User).email === 'string'
+  );
+}
+
+test('API returns valid User object', async ({ request }) => {
+  // Example public API
+  const response = await request.get('https://jsonplaceholder.typicode.com/users/1');
+  expect(response.ok()).toBeTruthy();
+
+  const data = await response.json();
+
+  // Validate type before using
+  if (!isUser(data)) {
+    throw new Error('API response is not a valid User object');
+  }
+
+  // Now TypeScript knows `data` is a User
+  expect(data.id).toBe(1);
+  expect(data.name.length).toBeGreaterThan(0);
+  expect(data.email).toMatch(/@/);
+});
+How to Run
+Bash
+
+Copy code
+# 1. Create project
+npm init -y
+
+# 2. Install Playwright test runner
+npm install --save-dev @playwright/test
+npx playwright install
+
+# 3. Save the file as api-type-guard.spec.ts
+
+# 4. Run the test
+npx playwright test api-type-guard.spec.ts
+What’s Happening
+Type Guard (isUser)
+
+Checks that the object has the correct shape and types.
+Prevents runtime errors if the API changes unexpectedly.
+Playwright Test
+
+Uses request fixture to call an API.
+Validates the response type before making assertions.
+Safety
+
+If the API returns unexpected data, the test fails early with a clear error.
+If you want, I can also make a version that works with Jest + Playwright so you can run it in a Jest environment instead of Playwright’s built-in runner.
+That would be useful if you already have a Jest-based test suite.
+
